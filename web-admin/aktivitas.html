@@ -95,7 +95,7 @@
     <!-- ===================== SSK ===================== -->
     <section role="tabpanel" id="tab-ssk" aria-labelledby="t-ssk" class="isi-tab" hidden>
       <form class="panel" id="form-ssk" novalidate>
-        <div class="panel-kepala"><h2>Input hasil SSK</h2><span class="redup kecil">Poin = (jumlah peringkat + 1 − peringkat) + 10 kalau masuk senbatsu</span></div>
+        <div class="panel-kepala"><h2 id="judul-form-ssk">Input hasil SSK</h2><span class="redup kecil">Poin = (jumlah peringkat + 1 − peringkat) + 10 kalau masuk senbatsu</span></div>
         <div class="grid-form tiga">
           <div class="isian"><label for="ssk-judul">Judul SSK / lagu <span class="wajib">*</span></label><input id="ssk-judul" required></div>
           <div class="isian"><label for="ssk-tanggal">Tanggal pengumuman <span class="wajib">*</span></label><input id="ssk-tanggal" type="date" required></div>
@@ -103,9 +103,12 @@
           <div class="isian"><label for="ssk-jumlah">Jumlah peringkat <span class="wajib">*</span></label><input id="ssk-jumlah" type="number" min="1" max="64" value="32" required></div>
           <div class="isian"><label for="ssk-senbatsu">Jumlah senbatsu <span class="wajib">*</span></label><input id="ssk-senbatsu" type="number" min="1" max="64" value="16" required></div>
         </div>
-        <p class="redup kecil">Isi peringkat yang ada saja. Baris yang dibiarkan kosong tidak dikirim.</p>
+        <p class="redup kecil">Isi peringkat yang ada saja. Baris yang dibiarkan kosong tidak dikirim. Member eks ada di bagian bawah daftar pilihan (untuk mengedit SSK lama).</p>
         <div class="grid-ssk" id="baris-ssk"></div>
-        <div class="kaki-form"><button type="submit" class="tombol tombol-merah">Simpan hasil SSK</button></div>
+        <div class="kaki-form">
+          <button type="button" class="tombol tombol-garis" id="batal-edit-ssk" hidden>Batal edit</button>
+          <button type="submit" class="tombol tombol-merah" id="simpan-ssk">Simpan hasil SSK</button>
+        </div>
       </form>
 
       <section class="panel">
@@ -120,7 +123,7 @@
     <!-- ===================== LENCANA ===================== -->
     <section role="tabpanel" id="tab-lencana" aria-labelledby="t-lencana" class="isi-tab" hidden>
       <form class="panel" id="form-lencana" novalidate>
-        <div class="panel-kepala"><h2>Tambah lencana</h2><span class="redup kecil">Saat diangkat: kapten global +35, wakil kapten global +30, kapten team +25. Kapten (team/global) juga +2 per minggu selama menjabat</span></div>
+        <div class="panel-kepala"><h2 id="judul-form-lencana">Tambah lencana</h2><span class="redup kecil">Saat diangkat: kapten global +35, wakil kapten global +30, kapten team +25. Kapten (team/global) juga +2 per minggu selama menjabat</span></div>
         <div class="grid-form tiga">
           <div class="isian"><label for="lencana-member">Member <span class="wajib">*</span></label><select id="lencana-member" required></select></div>
           <div class="isian"><label for="lencana-jenis">Jenis <span class="wajib">*</span></label>
@@ -130,7 +133,10 @@
           <div class="isian"><label for="lencana-mulai">Mulai menjabat <span class="wajib">*</span></label><input id="lencana-mulai" type="date" required></div>
           <div class="isian"><label for="lencana-selesai">Selesai menjabat</label><input id="lencana-selesai" type="date"></div>
         </div>
-        <div class="kaki-form"><button type="submit" class="tombol tombol-merah">Simpan lencana</button></div>
+        <div class="kaki-form">
+          <button type="button" class="tombol tombol-garis" id="batal-edit-lencana" hidden>Batal edit</button>
+          <button type="submit" class="tombol tombol-merah" id="simpan-lencana">Simpan lencana</button>
+        </div>
       </form>
 
       <section class="panel">

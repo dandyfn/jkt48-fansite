@@ -9,10 +9,24 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import settings
 
-pakai_sqlite = settings.database_url.startswith("sqlite")
+def alamat_database(url: str) -> str:
+    """Neon/Render memberi alamat 'postgresql://...' atau 'postgres://...'.
+    SQLAlchemy perlu tahu driver yang dipakai (psycopg), jadi awalannya diganti
+    menjadi 'postgresql+psycopg://'. Alamat SQLite dibiarkan apa adanya."""
+    for awalan in ("postgres://", "postgresql://"):
+        if url.startswith(awalan):
+            return "postgresql+psycopg://" + url[len(awalan):]
+    return url
+
+
+DATABASE_URL = alamat_database(settings.database_url)
+pakai_sqlite = DATABASE_URL.startswith("sqlite")
 
 engine = create_engine(
-    settings.database_url,
+    DATABASE_URL,
+    # Postgres online (Neon) memutus koneksi yang lama menganggur. pool_pre_ping
+    # mengecek dulu koneksinya masih hidup sebelum dipakai, supaya tidak error.
+    pool_pre_ping=not pakai_sqlite,
     # SQLite butuh opsi ini supaya bisa dipakai FastAPI (banyak request sekaligus)
     connect_args={"check_same_thread": False} if pakai_sqlite else {},
 )

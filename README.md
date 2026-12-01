@@ -86,7 +86,7 @@ Proyek ini juga tempatku **belajar membuat API dan machine learning** dari nol, 
   - **Projek**, dengan tanda center ⭐.
   - **SSK** (jumlah peringkat & senbatsu bisa diatur), dengan peringatan kalau ada nama yang dobel.
   - **Lencana kapten** (kapten team atau kapten global).
-- ✏️ **Edit show & projek** langsung dari tabel riwayat (poin otomatis disesuaikan).
+- ✏️ **Edit show, projek, SSK, dan lencana** langsung dari tabel riwayat (poin otomatis dihitung ulang).
 - 🤖 **Model AI**: lihat hasil uji tiap model, fitur yang paling berpengaruh, dan tombol **Latih ulang model** setelah data diubah.
 - ⚙️ **Pengaturan**: simpan riwayat leaderboard, ubah nilai poin (poin lama dihitung ulang), dan edit profil grup.
 
@@ -254,7 +254,7 @@ Semua kode ML ada di `backend/app/ml.py`. Ada 3 model:
 | `GET` | `/api/leaderboard/riwayat/{id}` | Grafik peringkat 8 minggu | |
 | `POST` | `/api/leaderboard/simpan` | Simpan riwayat peringkat | ✅ |
 | `GET` | `/api/infografis` | Data semua member untuk infografis | |
-| `GET` `POST` | `/api/show` · `/api/projek` · `/api/ssk` · `/api/lencana` | Aktivitas | POST ✅ |
+| `GET` `POST` `PUT` `DELETE` | `/api/show` · `/api/projek` · `/api/ssk` · `/api/lencana` | Aktivitas (tambah, edit, hapus) | POST/PUT/DELETE ✅ |
 | `GET` | `/api/aktivitas?member_id=` | Riwayat poin seorang member | |
 | `GET` `PUT` | `/api/aturan-poin` | Nilai poin | PUT ✅ |
 | `GET` `PUT` | `/api/grup` | Profil & statistik grup | PUT ✅ |
@@ -267,8 +267,6 @@ Semua kode ML ada di `backend/app/ml.py`. Ada 3 model:
 </details>
 
 ---
-## 📖 halaman SRS : 
-https://docs.google.com/document/d/1RNFui6xd2YHHt9rVPIoVG4ZvavzUf4pAQnK6DuZzTco/edit?usp=sharing
 
 ## 🗺️ Rencana berikutnya
 
@@ -278,7 +276,7 @@ https://docs.google.com/document/d/1RNFui6xd2YHHt9rVPIoVG4ZvavzUf4pAQnK6DuZzTco/
 - [x] Import data asli dari Excel
 - [x] Halaman infografis & halaman member terpisah
 - [x] Data show 2012–2026, projek, dan senbatsu/SSK
-- [x] Edit show & projek dari web admin
+- [x] Edit show, projek, SSK, dan lencana dari web admin
 - [x] 🤖 **Machine learning**: prediksi senbatsu, prediksi SSK, pengelompokan member + member mirip
 - [ ] Pertumbuhan follower Instagram & TikTok (fitur sudah ada, sedang dimatikan)
 - [ ] Deploy supaya bisa dibuka siapa saja 🌐

@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api/show", tags=["Show"])
 @router.get("", response_model=list[ShowOut])
 def daftar_show(dari: date | None = None, sampai: date | None = None,
                 db: Session = Depends(get_db)):
-    query = select(models.Show).order_by(models.Show.tanggal.desc())
+    query = select(models.Show).order_by(models.Show.tanggal.desc(), models.Show.id.desc())
     if dari:
         query = query.where(models.Show.tanggal >= dari)
     if sampai:

@@ -2,7 +2,8 @@
 # Kapten, wakil kapten, dll.
 #   GET    /api/lencana          -> daftar lencana (bisa filter member_id)
 #   POST   /api/lencana          -> tambah lencana (kapten -> poin "diangkat jadi kapten")
-#   PUT    /api/lencana/{id}     -> ubah, misalnya isi tanggal_selesai saat jabatan berakhir
+#   PUT    /api/lencana/{id}     -> ubah (member, jenis, keterangan, tanggal), misalnya isi tanggal_selesai
+#                                    saat jabatan berakhir. Poin 'diangkat' dicatat ulang otomatis.
 #   DELETE /api/lencana/{id}     -> hapus lencana + poinnya
 #
 # Catatan: poin mingguan "masih menjabat kapten" dihitung saat membuat leaderboard,
@@ -41,7 +42,7 @@ def _cek_tanggal(mulai, selesai) -> None:
 
 @router.get("", response_model=list[LencanaOut])
 def daftar_lencana(member_id: int | None = None, db: Session = Depends(get_db)):
-    query = select(models.Lencana).order_by(models.Lencana.tanggal_mulai.desc())
+    query = select(models.Lencana).order_by(models.Lencana.tanggal_mulai.desc(), models.Lencana.id.desc())
     if member_id:
         query = query.where(models.Lencana.member_id == member_id)
     return db.scalars(query).all()
@@ -66,7 +67,13 @@ def ubah_lencana(lencana_id: int, data: LencanaUpdate, db: Session = Depends(get
     lencana = db.get(models.Lencana, lencana_id)
     if lencana is None:
         raise HTTPException(404, "Lencana tidak ditemukan")
-    for kolom, nilai in data.model_dump(exclude_unset=True).items():
+    ubah = data.model_dump(exclude_unset=True)
+    if ubah.get("member_id") is not None:
+        pastikan_member_ada(db, [ubah["member_id"]])
+    for kolom in ("member_id", "jenis", "tanggal_mulai"):   # kolom wajib tidak boleh dikosongkan
+        if kolom in ubah and ubah[kolom] is None:
+            ubah.pop(kolom)
+    for kolom, nilai in ubah.items():
         setattr(lencana, kolom, nilai)
     _cek_tanggal(lencana.tanggal_mulai, lencana.tanggal_selesai)
     # Tanggal mulai bisa berubah -> catat ulang poinnya supaya tanggalnya ikut benar

@@ -5,7 +5,14 @@
 //   - menerjemahkan pesan error API ke bahasa Indonesia
 //   - notifikasi kecil (beriTahu) dan fungsi format
 
-const API_URL = "http://127.0.0.1:8000";
+// Alamat backend, dipilih otomatis:
+//  - dibuka lewat Live Server di laptop (port 5500, dll.) -> API lokal di port 8000
+//  - dibuka dari server itu sendiri (online di Render, atau http://127.0.0.1:8000/web-user/)
+//    -> API ada di alamat yang sama, jadi cukup string kosong
+const API_URL = (location.protocol === "file:" ||
+                 (["127.0.0.1", "localhost"].includes(location.hostname) && location.port !== "8000"))
+  ? "http://127.0.0.1:8000"
+  : "";
 const KUNCI_TOKEN = "jkt48_admin_token";
 
 // ---------------------------------------------------------------------

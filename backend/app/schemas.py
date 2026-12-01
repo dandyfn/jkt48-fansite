@@ -219,6 +219,9 @@ class LencanaCreate(BaseModel):
 
 
 class LencanaUpdate(BaseModel):
+    # Semua boleh kosong: hanya kolom yang dikirim yang diubah
+    member_id: int | None = None
+    jenis: JenisLencana | None = None
     keterangan: str | None = None
     tanggal_mulai: date | None = None
     tanggal_selesai: date | None = None

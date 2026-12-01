@@ -5,15 +5,31 @@
 #   .venv\Scripts\python.exe -m uvicorn app.main:app --reload
 # Lalu buka: http://127.0.0.1:8000/docs
 
+import threading
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
+from . import ml as mesin_ml
 from .config import settings
+from .database import SessionLocal
 from .penjadwal import hentikan_penjadwal, mulai_penjadwal
 from .routers import (aktivitas, aturan_poin, auth, grup, infografis, leaderboard, lencana,
                       members, ml, projek, show, sosmed, ssk)
+
+
+def _siapkan_model():
+    db = SessionLocal()
+    try:
+        mesin_ml.muat(db)
+    except Exception as e:   # gagal di sini tidak boleh membuat API ikut mati
+        print("Model ML belum bisa disiapkan:", e)
+    finally:
+        db.close()
 
 
 @asynccontextmanager
@@ -21,6 +37,10 @@ async def lifespan(app: FastAPI):
     # Dijalankan SEKALI saat API menyala ...
     if settings.fitur_follower:
         mulai_penjadwal()      # tarik follower IG otomatis tiap Minggu
+    # Siapkan model ML di latar belakang. Di hosting gratis, file model ikut
+    # terhapus setiap server restart. Dengan ini model langsung dilatih ulang
+    # saat server menyala, jadi pengunjung halaman Prediksi AI tidak perlu menunggu lama.
+    threading.Thread(target=_siapkan_model, daemon=True).start()
     yield
     # ... dan sekali saat API dimatikan
     hentikan_penjadwal()
@@ -59,6 +79,26 @@ app.include_router(infografis.router)
 app.include_router(ml.router)
 
 
-@app.get("/", tags=["Umum"])
+@app.get("/sehat", tags=["Umum"])
 def cek_api():
+    """Cek ringan bahwa server hidup (dipakai Render dan UptimeRobot). Tidak menyentuh database."""
     return {"pesan": "API JKT48 Fan Board berjalan", "dokumentasi": "/docs"}
+
+
+# ---------------------------------------------------------------------
+# Web user & web admin ikut disajikan oleh server ini.
+# Saat online, satu alamat melayani semuanya:
+#   https://<alamat>/web-user/index.html   -> web user
+#   https://<alamat>/web-admin/login.html  -> web admin
+#   https://<alamat>/api/...               -> API
+# Di laptop, cara lama (Live Server port 5500) tetap bisa dipakai.
+# ---------------------------------------------------------------------
+FOLDER_PROYEK = Path(__file__).resolve().parents[2]
+for nama in ("web-user", "web-admin"):
+    if (FOLDER_PROYEK / nama).is_dir():
+        app.mount(f"/{nama}", StaticFiles(directory=FOLDER_PROYEK / nama, html=True), name=nama)
+
+
+@app.get("/", include_in_schema=False)
+def beranda():
+    return RedirectResponse("/web-user/index.html")

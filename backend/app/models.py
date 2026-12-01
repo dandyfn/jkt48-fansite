@@ -114,8 +114,9 @@ class Projek(Base):
     cover_url: Mapped[str | None] = mapped_column(String(255))
 
     # cascade: kalau projek dihapus, daftar pesertanya ikut terhapus
+    # order_by: urutan peserta selalu sama (urut id member), baik di SQLite maupun Postgres
     peserta: Mapped[list["MemberProjek"]] = relationship(
-        back_populates="projek", cascade="all, delete-orphan")
+        back_populates="projek", cascade="all, delete-orphan", order_by="MemberProjek.member_id")
 
 
 class MemberProjek(Base):
@@ -142,7 +143,8 @@ class Show(Base):
     tanggal: Mapped[date] = mapped_column(Date)
     lokasi: Mapped[str | None] = mapped_column(String(100))
 
-    peserta: Mapped[list["ShowMember"]] = relationship(cascade="all, delete-orphan")
+    peserta: Mapped[list["ShowMember"]] = relationship(
+        cascade="all, delete-orphan", order_by="ShowMember.member_id")
 
 
 class ShowMember(Base):

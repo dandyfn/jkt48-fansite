@@ -1,0 +1,28 @@
+# render.yaml — "Blueprint" untuk Render.
+# Render membaca file ini dan otomatis membuat server JKT48 Fan Board:
+# satu web service yang menyajikan API + web user + web admin sekaligus.
+# Database-nya BUKAN di Render, tapi di Neon (Postgres gratis permanen),
+# alamatnya diisi di DATABASE_URL saat Render menanyakannya.
+
+services:
+  - type: web
+    name: jkt48-fanboard
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /sehat
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      # Kunci rahasia token login. Render membuatkan nilai acak sendiri.
+      - key: SECRET_KEY
+        generateValue: true
+      # Tiga nilai di bawah ini DITANYAKAN Render saat blueprint dipasang (sync: false).
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      - key: DATABASE_URL
+        sync: false

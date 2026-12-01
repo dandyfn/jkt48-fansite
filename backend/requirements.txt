@@ -6,6 +6,9 @@ pydantic-settings
 python-multipart
 python-dotenv
 
+# --- Driver Postgres (database online di Neon) ---
+psycopg[binary]
+
 # --- Login admin (token JWT + hash password) ---
 pyjwt
 pwdlib[argon2]

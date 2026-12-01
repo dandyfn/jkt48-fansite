@@ -8,6 +8,8 @@ let pemilihShow, pemilihProjek;
 let showTerakhir = null;
 let daftarShow = [], daftarProjek = [];   // seluruh riwayat (untuk tabel + pencarian)
 let editShowId = null, editProjekId = null; // null = mode tambah, angka = sedang mengedit data itu
+let daftarSsk = [], daftarLencana = [];
+let editSskId = null, editLencanaId = null;
 const BATAS_TABEL = 30;                   // baris yang ditampilkan di tabel riwayat
 
 // Cocokkan kata kunci dengan judul, tanggal (YYYY-MM-DD) atau nama member yang ikut
@@ -19,12 +21,19 @@ function cocokCari(kata, judul, tgl, peserta) {
 }
 
 // Tampilan form saat mode edit / kembali ke mode tambah
+const TEKS_FORM = {   // judul form & tombol simpan saat mode tambah
+  show: { judul: "Tambah show", edit: "Edit show", simpan: "Simpan show" },
+  projek: { judul: "Tambah projek", edit: "Edit projek", simpan: "Simpan projek" },
+  ssk: { judul: "Input hasil SSK", edit: "Edit SSK", simpan: "Simpan hasil SSK" },
+  lencana: { judul: "Tambah lencana", edit: "Edit lencana", simpan: "Simpan lencana" },
+};
 function aturModeForm(jenis, sedangEdit, judulData) {
   const form = document.getElementById(`form-${jenis}`);
+  const teks = TEKS_FORM[jenis];
   form.classList.toggle("sedang-edit", sedangEdit);
   document.getElementById(`judul-form-${jenis}`).innerHTML = sedangEdit
-    ? `Edit ${jenis} <span class="label-edit">${esc(judulData)}</span>` : `Tambah ${jenis}`;
-  document.getElementById(`simpan-${jenis}`).textContent = sedangEdit ? "Simpan perubahan" : `Simpan ${jenis}`;
+    ? `${teks.edit} <span class="label-edit">${esc(judulData)}</span>` : teks.judul;
+  document.getElementById(`simpan-${jenis}`).textContent = sedangEdit ? "Simpan perubahan" : teks.simpan;
   document.getElementById(`batal-edit-${jenis}`).hidden = !sedangEdit;
   if (sedangEdit) form.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -297,8 +306,14 @@ function buatBarisSsk() {
   const angka = angkaSsk();
   const lama = {};                       // simpan pilihan yang sudah diisi supaya tidak hilang
   document.querySelectorAll("[data-peringkat]").forEach((s) => { if (s.value) lama[s.dataset.peringkat] = s.value; });
+  // Member aktif & trainee di atas; member eks di bawah (dibutuhkan saat mengedit SSK lama)
+  const eks = semuaMember.filter((m) => m.status === "eks");
   const opsi = `<option value="">–</option>` +
-    memberAktif.map((m) => `<option value="${m.id}">${esc(m.nama_panggilan)} (${esc(m.team || "Trainee")})</option>`).join("");
+    `<optgroup label="Aktif & trainee">` +
+    memberAktif.map((m) => `<option value="${m.id}">${esc(m.nama_panggilan)} (${esc(m.team || "Trainee")})</option>`).join("") +
+    `</optgroup><optgroup label="Member eks">` +
+    eks.map((m) => `<option value="${m.id}">${esc(m.nama_panggilan)} (eks, Gen ${m.generasi})</option>`).join("") +
+    `</optgroup>`;
   let html = "";
   for (let n = 1; n <= angka.jumlah; n++) {
     if (n === 1) html += `<p class="judul-blok-ssk">Senbatsu (1–${angka.senbatsu})</p>`;
@@ -324,16 +339,48 @@ document.getElementById("baris-ssk").addEventListener("change", () => {
 });
 
 async function muatSsk() {
-  const daftar = await panggil("/api/ssk").catch(() => []);
-  document.getElementById("tabel-ssk").innerHTML = daftar.map((s) => `
+  daftarSsk = await panggil("/api/ssk").catch(() => []);
+  document.getElementById("tabel-ssk").innerHTML = daftarSsk.map((s) => `
     <tr>
       <td>${tanggal(s.tanggal_pengumuman)}</td>
       <td><strong>${esc(s.judul)}</strong></td>
       <td>${s.hasil.slice(0, 3).map((h) => `${h.peringkat}. ${esc(h.nama_panggilan)}`).join("<br>")}</td>
       <td>${s.hasil.length} member<br><small class="redup">Senbatsu ${s.jumlah_senbatsu ?? 16} dari ${s.jumlah_peringkat ?? 32}</small></td>
-      <td class="kanan"><button type="button" class="tombol-kecil bahaya" data-hapus-ssk="${s.id}">Hapus</button></td>
+      <td class="kanan"><div class="aksi-baris">
+        <button type="button" class="tombol-kecil" data-edit-ssk="${s.id}">Edit</button>
+        <button type="button" class="tombol-kecil bahaya" data-hapus-ssk="${s.id}">Hapus</button>
+      </div></td>
     </tr>`).join("") || `<tr><td colspan="5" class="redup">Belum ada SSK.</td></tr>`;
 }
+
+// Isi form dengan data SSK yang mau diedit
+function mulaiEditSsk(id) {
+  const s = daftarSsk.find((x) => x.id === id);
+  if (!s) return;
+  editSskId = id;
+  document.getElementById("ssk-judul").value = s.judul;
+  document.getElementById("ssk-tanggal").value = s.tanggal_pengumuman;
+  document.getElementById("ssk-projek").value = s.projek_id ?? "";
+  document.getElementById("ssk-jumlah").value = s.jumlah_peringkat ?? 32;
+  document.getElementById("ssk-senbatsu").value = s.jumlah_senbatsu ?? 16;
+  document.querySelectorAll("[data-peringkat]").forEach((x) => (x.value = ""));
+  buatBarisSsk();
+  s.hasil.forEach((h) => {
+    const pilih = document.getElementById(`ssk-${h.peringkat}`);
+    if (pilih) pilih.value = h.member_id;
+  });
+  document.getElementById("baris-ssk").dispatchEvent(new Event("change"));   // cek dobel
+  aturModeForm("ssk", true, `${s.judul} · ${tanggal(s.tanggal_pengumuman)}`);
+}
+function selesaiEditSsk() {
+  editSskId = null;
+  document.getElementById("form-ssk").reset();
+  document.getElementById("ssk-tanggal").value = hariIni();
+  document.querySelectorAll("[data-peringkat]").forEach((x) => (x.value = ""));
+  buatBarisSsk();
+  aturModeForm("ssk", false);
+}
+document.getElementById("batal-edit-ssk").addEventListener("click", selesaiEditSsk);
 
 document.getElementById("form-ssk").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -353,20 +400,26 @@ document.getElementById("form-ssk").addEventListener("submit", (e) => {
   if (document.querySelector(".dobel")) return beriTahu("Ada member yang dipilih di lebih dari satu peringkat (ditandai merah).", "gagal");
 
   jalankan(e.submitter, async () => {
-    await panggil("/api/ssk", { method: "POST", body: data });
-    beriTahu(`Hasil SSK "${data.judul}" disimpan · ${hasil.length} member mendapat poin`);
-    e.target.reset();
-    document.getElementById("ssk-tanggal").value = hariIni();
-    buatBarisSsk();
+    if (editSskId) {
+      await panggil(`/api/ssk/${editSskId}`, { method: "PUT", body: data });
+      beriTahu(`SSK "${data.judul}" diperbarui · poin ${hasil.length} member dihitung ulang`);
+    } else {
+      await panggil("/api/ssk", { method: "POST", body: data });
+      beriTahu(`Hasil SSK "${data.judul}" disimpan · ${hasil.length} member mendapat poin`);
+    }
+    selesaiEditSsk();
     await muatSsk();
   });
 });
 
 document.getElementById("tabel-ssk").addEventListener("click", async (e) => {
+  const edit = e.target.closest("[data-edit-ssk]");
+  if (edit) return mulaiEditSsk(Number(edit.dataset.editSsk));
   const t = e.target.closest("[data-hapus-ssk]");
   if (!t || !confirm("Hapus hasil SSK ini? Poin SSK semua member ikut terhapus.")) return;
   try {
     await panggil(`/api/ssk/${t.dataset.hapusSsk}`, { method: "DELETE" });
+    if (editSskId === Number(t.dataset.hapusSsk)) selesaiEditSsk();
     beriTahu("Hasil SSK dihapus");
     await muatSsk();
   } catch (err) { beriTahu(err.message, "gagal"); }
@@ -378,19 +431,39 @@ document.getElementById("tabel-ssk").addEventListener("click", async (e) => {
 const LABEL_LENCANA = { kapten: "Kapten", kapten_global: "Kapten global", wakil_kapten_global: "Wakil kapten global", wakil_kapten: "Wakil kapten team", lainnya: "Lainnya" };
 
 async function muatLencana() {
-  const daftar = await panggil("/api/lencana").catch(() => []);
-  document.getElementById("tabel-lencana").innerHTML = daftar.map((l) => `
+  daftarLencana = await panggil("/api/lencana").catch(() => []);
+  document.getElementById("tabel-lencana").innerHTML = daftarLencana.map((l) => `
     <tr>
       <td><strong>${esc(l.nama_panggilan)}</strong></td>
       <td>${esc(LABEL_LENCANA[l.jenis] || l.jenis)} ${esc(l.keterangan || "")}</td>
       <td>${tanggal(l.tanggal_mulai)} – ${l.tanggal_selesai ? tanggal(l.tanggal_selesai) : "sekarang"}</td>
       <td>${l.masih_menjabat ? '<span class="chip status-aktif">Menjabat</span>' : '<span class="chip status-eks">Selesai</span>'}</td>
       <td class="kanan"><div class="aksi">
+        <button type="button" class="tombol-kecil" data-edit-lencana="${l.id}">Edit</button>
         ${l.masih_menjabat ? `<button type="button" class="tombol-kecil" data-akhiri="${l.id}">Akhiri hari ini</button>` : ""}
         <button type="button" class="tombol-kecil bahaya" data-hapus-lencana="${l.id}">Hapus</button>
       </div></td>
     </tr>`).join("") || `<tr><td colspan="5" class="redup">Belum ada lencana.</td></tr>`;
 }
+
+function mulaiEditLencana(id) {
+  const l = daftarLencana.find((x) => x.id === id);
+  if (!l) return;
+  editLencanaId = id;
+  document.getElementById("lencana-member").value = l.member_id;
+  document.getElementById("lencana-jenis").value = l.jenis;
+  document.getElementById("lencana-keterangan").value = l.keterangan || "";
+  document.getElementById("lencana-mulai").value = l.tanggal_mulai;
+  document.getElementById("lencana-selesai").value = l.tanggal_selesai || "";
+  aturModeForm("lencana", true, `${l.nama_panggilan} · ${LABEL_LENCANA[l.jenis] || l.jenis}`);
+}
+function selesaiEditLencana() {
+  editLencanaId = null;
+  document.getElementById("form-lencana").reset();
+  document.getElementById("lencana-mulai").value = hariIni();
+  aturModeForm("lencana", false);
+}
+document.getElementById("batal-edit-lencana").addEventListener("click", selesaiEditLencana);
 
 document.getElementById("form-lencana").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -403,16 +476,25 @@ document.getElementById("form-lencana").addEventListener("submit", (e) => {
   };
   if (!data.member_id || !data.tanggal_mulai) return beriTahu("Member dan tanggal mulai wajib diisi.", "gagal");
 
+  if (data.tanggal_selesai && data.tanggal_selesai < data.tanggal_mulai)
+    return beriTahu("Tanggal selesai tidak boleh sebelum tanggal mulai.", "gagal");
+
   jalankan(e.submitter, async () => {
-    await panggil("/api/lencana", { method: "POST", body: data });
-    beriTahu(`Lencana ${LABEL_LENCANA[data.jenis]} untuk ${namaMember(data.member_id)} disimpan`);
-    e.target.reset();
-    document.getElementById("lencana-mulai").value = hariIni();
+    if (editLencanaId) {
+      await panggil(`/api/lencana/${editLencanaId}`, { method: "PUT", body: data });
+      beriTahu(`Lencana ${namaMember(data.member_id)} diperbarui`);
+    } else {
+      await panggil("/api/lencana", { method: "POST", body: data });
+      beriTahu(`Lencana ${LABEL_LENCANA[data.jenis]} untuk ${namaMember(data.member_id)} disimpan`);
+    }
+    selesaiEditLencana();
     await muatLencana();
   });
 });
 
 document.getElementById("tabel-lencana").addEventListener("click", async (e) => {
+  const edit = e.target.closest("[data-edit-lencana]");
+  if (edit) return mulaiEditLencana(Number(edit.dataset.editLencana));
   const akhiri = e.target.closest("[data-akhiri]");
   const hapus = e.target.closest("[data-hapus-lencana]");
   try {
@@ -423,6 +505,7 @@ document.getElementById("tabel-lencana").addEventListener("click", async (e) => 
     }
     if (hapus && confirm("Hapus lencana ini? Poin 'diangkat kapten' ikut terhapus.")) {
       await panggil(`/api/lencana/${hapus.dataset.hapusLencana}`, { method: "DELETE" });
+      if (editLencanaId === Number(hapus.dataset.hapusLencana)) selesaiEditLencana();
       beriTahu("Lencana dihapus");
       await muatLencana();
     }

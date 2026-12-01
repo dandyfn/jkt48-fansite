@@ -26,7 +26,7 @@ def _jumlah_member(db: Session, status: str) -> int:
 
 def _terbaru(db: Session, kategori: list[str]):
     return db.scalar(select(models.Projek).where(models.Projek.kategori.in_(kategori))
-                     .order_by(models.Projek.tanggal_rilis.desc()).limit(1))
+                     .order_by(models.Projek.tanggal_rilis.desc(), models.Projek.id.desc()).limit(1))
 
 
 @router.get("", response_model=GrupOut)
